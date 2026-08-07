@@ -12,6 +12,9 @@
       </feature>
     </config-file>
     <source-file src="src/android/NativeFallback.java" target-dir="src/com/example/nativefallback" />
+    <resource-file src="src/android/assets/iris-logo.png" target="assets/iris-logo.png" />
+    <resource-file src="src/android/assets/wifi-off.png" target="assets/wifi-off.png" />
+
   </platform>
 
   <platform name="ios">
@@ -22,5 +25,8 @@
       </feature>
     </config-file>
     <source-file src="src/ios/NativeFallback.m" />
+    <resource-file src="src/ios/assets/iris-logo.png" />
+    <resource-file src="src/ios/assets/wifi-off.png" />
+
   </platform>
 </plugin>
