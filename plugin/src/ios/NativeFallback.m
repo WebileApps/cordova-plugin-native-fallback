@@ -158,10 +158,7 @@
         return;
     }
 
-    NSString *logoBase64 = [self loadResourceAsBase64:@"iris-logo" ofType:@"png"];
-    NSString *logoWifiBase64 = [self loadResourceAsBase64:@"wifi-off" ofType:@"png"];
-
-    NSString *errorHtml = [NSString stringWithFormat:
+    NSString *errorHtml =
         @"<!DOCTYPE html>"
         "<html lang=\"en\">"
         "<head>"
@@ -178,22 +175,6 @@
         "  display: flex;"
         "  flex-direction: column;"
         "}"
-        ".header {"
-        "  display: flex;"
-        "  align-items: center;"
-        "  justify-content: space-between;"
-        "  padding: 18px 20px;"
-        "}"
-        ".brand {"
-        "  display: flex;"
-        "  align-items: center;"
-        "}"
-        ".brand img {"
-        "  height: 34px;"
-        "  width: auto;"
-        "  display: block;"
-        "  object-fit: contain;"
-        "}"
         ".content {"
         "  flex: 1;"
         "  display: flex;"
@@ -206,18 +187,61 @@
         ".icon-wrap {"
         "  width: 76px;"
         "  height: 76px;"
-        "  border-radius: 50%%;"
+        "  border-radius: 50%;"
         "  background: rgba(255, 82, 82, 0.12);"
         "  display: flex;"
         "  align-items: center;"
         "  justify-content: center;"
         "  margin-bottom: 24px;"
+        "  position: relative;"
         "}"
-        ".icon-wrap img {"
+        ".wifi-icon {"
+        "  position: relative;"
         "  width: 36px;"
         "  height: 36px;"
-        "  display: block;"
-        "  object-fit: contain;"
+        "}"
+        ".wifi-icon .arc {"
+        "  position: absolute;"
+        "  border: 3px solid transparent;"
+        "  border-top-color: #ff5252;"
+        "  border-radius: 50%;"
+        "  left: 50%;"
+        "  transform: translateX(-50%);"
+        "}"
+        ".wifi-icon .arc1 {"
+        "  width: 34px;"
+        "  height: 34px;"
+        "  top: 4px;"
+        "}"
+        ".wifi-icon .arc2 {"
+        "  width: 22px;"
+        "  height: 22px;"
+        "  top: 10px;"
+        "}"
+        ".wifi-icon .arc3 {"
+        "  width: 12px;"
+        "  height: 12px;"
+        "  top: 16px;"
+        "}"
+        ".wifi-icon .dot {"
+        "  position: absolute;"
+        "  width: 6px;"
+        "  height: 6px;"
+        "  background: #ff5252;"
+        "  border-radius: 50%;"
+        "  bottom: 4px;"
+        "  left: 50%;"
+        "  transform: translateX(-50%);"
+        "}"
+        ".wifi-icon .slash {"
+        "  position: absolute;"
+        "  width: 2px;"
+        "  height: 38px;"
+        "  background: #ff5252;"
+        "  top: -1px;"
+        "  left: 50%;"
+        "  transform: translateX(-50%) rotate(45deg);"
+        "  border-radius: 1px;"
         "}"
         "h1 {"
         "  font-size: 22px;"
@@ -245,7 +269,7 @@
         "  margin-bottom: 36px;"
         "}"
         ".btn {"
-        "  width: 100%%;"
+        "  width: 100%;"
         "  max-width: 320px;"
         "  padding: 16px;"
         "  border: none;"
@@ -263,14 +287,15 @@
         "</style>"
         "</head>"
         "<body>"
-        "<div class=\"header\">"
-        "  <div class=\"brand\">"
-        "    <img src=\"data:image/png;base64,%@\" alt=\"IRIS\">"
-        "  </div>"
-        "</div>"
         "<div class=\"content\">"
         "  <div class=\"icon-wrap\">"
-        "    <img src=\"data:image/png;base64,%@\" alt=\"No Wifi\">"
+        "    <div class=\"wifi-icon\">"
+        "      <div class=\"arc arc1\"></div>"
+        "      <div class=\"arc arc2\"></div>"
+        "      <div class=\"arc arc3\"></div>"
+        "      <div class=\"dot\"></div>"
+        "      <div class=\"slash\"></div>"
+        "    </div>"
         "  </div>"
         "  <span class=\"label\">You're offline</span>"
         "  <h1>Unable to load content</h1>"
@@ -283,23 +308,12 @@
         "}"
         "</script>"
         "</body>"
-        "</html>", logoBase64, logoWifiBase64];
+        "</html>";
 
     [webView loadHTMLString:errorHtml baseURL:nil];
 }
 
 #pragma mark - Helpers
-
-- (NSString *)loadResourceAsBase64:(NSString *)name ofType:(NSString *)type {
-    NSString *path = [[NSBundle mainBundle] pathForResource:name ofType:type];
-    if (path) {
-        NSData *data = [NSData dataWithContentsOfFile:path];
-        if (data) {
-            return [data base64EncodedStringWithOptions:0];
-        }
-    }
-    return @"";
-}
 
 - (id)forwardingTargetForSelector:(SEL)aSelector {
     if ([self.originalNavigationDelegate respondsToSelector:aSelector]) {

@@ -175,10 +175,6 @@ public class NativeFallback extends CordovaPlugin {
             view.loadDataWithBaseURL("about:blank", renderedHtml, "text/html", "UTF-8", null);
             return;
         }
-
-        String logoBase64 = loadAssetAsBase64("iris-logo.png");
-        String logoWifiBase64 = loadAssetAsBase64("wifi-off.png");
-
         String errorHtml = "<!DOCTYPE html>"
                 + "<html lang=\"en\">"
                 + "<head>"
@@ -194,22 +190,6 @@ public class NativeFallback extends CordovaPlugin {
                 + "  height: 100vh;"
                 + "  display: flex;"
                 + "  flex-direction: column;"
-                + "}"
-                + ".header {"
-                + "  display: flex;"
-                + "  align-items: center;"
-                + "  justify-content: space-between;"
-                + "  padding: 18px 20px;"
-                + "}"
-                + ".brand {"
-                + "  display: flex;"
-                + "  align-items: center;"
-                + "}"
-                + ".brand img {"
-                + "  height: 34px;"
-                + "  width: auto;"
-                + "  display: block;"
-                + "  object-fit: contain;"
                 + "}"
                 + ".content {"
                 + "  flex: 1;"
@@ -229,10 +209,55 @@ public class NativeFallback extends CordovaPlugin {
                 + "  align-items: center;"
                 + "  justify-content: center;"
                 + "  margin-bottom: 24px;"
+                + "  position: relative;"
                 + "}"
-                + ".icon-wrap img {"
+                + ".wifi-icon {"
+                + "  position: relative;"
                 + "  width: 36px;"
                 + "  height: 36px;"
+                + "}"
+                + ".wifi-icon .arc {"
+                + "  position: absolute;"
+                + "  border: 3px solid transparent;"
+                + "  border-top-color: #ff5252;"
+                + "  border-radius: 50%;"
+                + "  left: 50%;"
+                + "  transform: translateX(-50%);"
+                + "}"
+                + ".wifi-icon .arc1 {"
+                + "  width: 34px;"
+                + "  height: 34px;"
+                + "  top: 4px;"
+                + "}"
+                + ".wifi-icon .arc2 {"
+                + "  width: 22px;"
+                + "  height: 22px;"
+                + "  top: 10px;"
+                + "}"
+                + ".wifi-icon .arc3 {"
+                + "  width: 12px;"
+                + "  height: 12px;"
+                + "  top: 16px;"
+                + "}"
+                + ".wifi-icon .dot {"
+                + "  position: absolute;"
+                + "  width: 6px;"
+                + "  height: 6px;"
+                + "  background: #ff5252;"
+                + "  border-radius: 50%;"
+                + "  bottom: 4px;"
+                + "  left: 50%;"
+                + "  transform: translateX(-50%);"
+                + "}"
+                + ".wifi-icon .slash {"
+                + "  position: absolute;"
+                + "  width: 2px;"
+                + "  height: 38px;"
+                + "  background: #ff5252;"
+                + "  top: -1px;"
+                + "  left: 50%;"
+                + "  transform: translateX(-50%) rotate(45deg);"
+                + "  border-radius: 1px;"
                 + "}"
                 + "h1 {"
                 + "  font-size: 22px;"
@@ -278,14 +303,15 @@ public class NativeFallback extends CordovaPlugin {
                 + "</style>"
                 + "</head>"
                 + "<body>"
-                + "<div class=\"header\">"
-                + "  <div class=\"brand\">"
-                + "    <img src=\"data:image/png;base64," + logoBase64 + "\" alt=\"IRIS\">"
-                + "  </div>"
-                + "</div>"
                 + "<div class=\"content\">"
                 + "  <div class=\"icon-wrap\">"
-                + "    <img src=\"data:image/png;base64," + logoWifiBase64 + "\" alt=\"No Wifi\">"
+                + "    <div class=\"wifi-icon\">"
+                + "      <div class=\"arc arc1\"></div>"
+                + "      <div class=\"arc arc2\"></div>"
+                + "      <div class=\"arc arc3\"></div>"
+                + "      <div class=\"dot\"></div>"
+                + "      <div class=\"slash\"></div>"
+                + "    </div>"
                 + "  </div>"
                 + "  <span class=\"label\">You're offline</span>"
                 + "  <h1>Unable to load content</h1>"
@@ -301,21 +327,5 @@ public class NativeFallback extends CordovaPlugin {
                 + "</html>";
 
         view.loadDataWithBaseURL("about:blank", errorHtml, "text/html", "UTF-8", null);
-    }
-
-    private String loadAssetAsBase64(String fileName) {
-        try {
-            InputStream is = cordova.getActivity().getAssets().open(fileName);
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            byte[] data = new byte[4096];
-            int bytesRead;
-            while ((bytesRead = is.read(data, 0, data.length)) != -1) {
-                buffer.write(data, 0, bytesRead);
-            }
-            is.close();
-            return Base64.encodeToString(buffer.toByteArray(), Base64.NO_WRAP);
-        } catch (IOException e) {
-            return "";
-        }
     }
 }
