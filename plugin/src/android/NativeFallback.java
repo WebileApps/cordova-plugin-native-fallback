@@ -1,11 +1,15 @@
 package com.example.nativefallback;
 
+import org.apache.cordova.CallbackContext;
 import org.apache.cordova.CordovaInterface;
 import org.apache.cordova.CordovaPlugin;
 import org.apache.cordova.CordovaWebView;
 import org.apache.cordova.engine.SystemWebViewClient;
 import org.apache.cordova.engine.SystemWebViewEngine;
 import org.apache.cordova.ConfigXmlParser;
+
+import org.json.JSONArray;
+import org.json.JSONException;
 
 import android.app.AlertDialog;
 import android.content.DialogInterface;
@@ -23,6 +27,43 @@ public class NativeFallback extends CordovaPlugin {
 
     private String startUrl;
     private String fallbackMode = "alert"; // default: "alert", configurable to "html"
+    private String tenantErrorHtml = null;
+    private static final int MAX_HTML_SIZE = 524288; // 512 KB
+
+    @Override
+    public boolean execute(String action, JSONArray args, CallbackContext callbackContext) throws JSONException {
+        if ("setErrorPageHtml".equals(action)) {
+            if (args.isNull(0)) {
+                callbackContext.error("Parameter is required and must be a string");
+                return true;
+            }
+
+            Object param = args.get(0);
+            if (!(param instanceof String)) {
+                callbackContext.error("Expected parameter of type string");
+                return true;
+            }
+
+            String html = (String) param;
+
+            if (html.isEmpty()) {
+                tenantErrorHtml = null;
+                callbackContext.success();
+                return true;
+            }
+
+            if (html.length() > MAX_HTML_SIZE) {
+                callbackContext.error("HTML content exceeds maximum size of 512 KB");
+                return true;
+            }
+
+            tenantErrorHtml = html;
+            callbackContext.success();
+            return true;
+        }
+
+        return false;
+    }
 
     @Override
     public void initialize(CordovaInterface cordova, CordovaWebView webView) {
@@ -127,6 +168,14 @@ public class NativeFallback extends CordovaPlugin {
     }
 
     private void showErrorPage(WebView view, int errorCode, String errorMessage, String failingUrl) {
+        // Task 2.2: If tenant HTML is stored, render it with the retry script
+        if (tenantErrorHtml != null && !tenantErrorHtml.isEmpty()) {
+            String retryScript = "<script>function retry(){window.location.href='app://retry';}window.NativeFallbackRetry=function(){window.location.href='app://retry';};</script>";
+            String renderedHtml = tenantErrorHtml + retryScript;
+            view.loadDataWithBaseURL("about:blank", renderedHtml, "text/html", "UTF-8", null);
+            return;
+        }
+
         String logoBase64 = loadAssetAsBase64("iris-logo.png");
         String logoWifiBase64 = loadAssetAsBase64("wifi-off.png");
 

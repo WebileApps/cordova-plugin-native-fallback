@@ -7,6 +7,7 @@
 @property (nonatomic, weak) id<WKNavigationDelegate> originalNavigationDelegate;
 @property (nonatomic, strong) NSString *startUrl;
 @property (nonatomic, strong) NSString *fallbackMode;
+@property (nonatomic, strong) NSString *tenantErrorHtml;
 
 @end
 
@@ -37,6 +38,48 @@
         self.startUrl = [NSString stringWithFormat:@"file://%@/www/%@", [[NSBundle mainBundle] bundlePath], self.startUrl];
     }
 }
+
+#pragma mark - setErrorPageHtml Command
+
+- (void)setErrorPageHtml:(CDVInvokedUrlCommand *)command {
+    id param = [command.arguments objectAtIndex:0];
+
+    if (param == nil || [param isKindOfClass:[NSNull class]]) {
+        CDVPluginResult *result = [CDVPluginResult resultWithStatus:CDVCommandStatus_ERROR
+                                                    messageAsString:@"Parameter is required and must be a string"];
+        [self.commandDelegate sendPluginResult:result callbackId:command.callbackId];
+        return;
+    }
+
+    if (![param isKindOfClass:[NSString class]]) {
+        CDVPluginResult *result = [CDVPluginResult resultWithStatus:CDVCommandStatus_ERROR
+                                                    messageAsString:@"Expected parameter of type string"];
+        [self.commandDelegate sendPluginResult:result callbackId:command.callbackId];
+        return;
+    }
+
+    NSString *html = (NSString *)param;
+
+    if ([html length] == 0) {
+        self.tenantErrorHtml = nil;
+        CDVPluginResult *result = [CDVPluginResult resultWithStatus:CDVCommandStatus_OK];
+        [self.commandDelegate sendPluginResult:result callbackId:command.callbackId];
+        return;
+    }
+
+    if ([html length] > 524288) {
+        CDVPluginResult *result = [CDVPluginResult resultWithStatus:CDVCommandStatus_ERROR
+                                                    messageAsString:@"HTML content exceeds maximum size of 512 KB"];
+        [self.commandDelegate sendPluginResult:result callbackId:command.callbackId];
+        return;
+    }
+
+    self.tenantErrorHtml = html;
+    CDVPluginResult *result = [CDVPluginResult resultWithStatus:CDVCommandStatus_OK];
+    [self.commandDelegate sendPluginResult:result callbackId:command.callbackId];
+}
+
+#pragma mark - WKNavigationDelegate
 
 - (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
     NSString *url = navigationAction.request.URL.absoluteString;
@@ -107,6 +150,14 @@
 #pragma mark - HTML Mode
 
 - (void)showErrorPage:(WKWebView *)webView {
+    // Task 3.2: If tenant HTML is stored, render it with the retry script
+    if (self.tenantErrorHtml && [self.tenantErrorHtml length] > 0) {
+        NSString *retryScript = @"<script>function retry(){window.location.href='app://retry';}window.NativeFallbackRetry=function(){window.location.href='app://retry';};</script>";
+        NSString *renderedHtml = [self.tenantErrorHtml stringByAppendingString:retryScript];
+        [webView loadHTMLString:renderedHtml baseURL:nil];
+        return;
+    }
+
     NSString *logoBase64 = [self loadResourceAsBase64:@"iris-logo" ofType:@"png"];
     NSString *logoWifiBase64 = [self loadResourceAsBase64:@"wifi-off" ofType:@"png"];
 
