@@ -12,6 +12,7 @@
       </feature>
     </config-file>
     <source-file src="src/android/NativeFallback.java" target-dir="src/com/example/nativefallback" />
+
   </platform>
 
   <platform name="ios">
