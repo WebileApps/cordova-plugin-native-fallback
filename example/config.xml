@@ -6,6 +6,18 @@
         Apache Cordova Team
     </author>
     <content src="index.html" />
+
+    <!-- Native Fallback Plugin Configuration -->
+    <!-- NativeFallbackMode: "alert" (default) shows a native alert dialog, "html" shows a full-screen HTML page -->
+    <preference name="NativeFallbackMode" value="alert" />
+
+    <!-- Uncomment below to use HTML mode instead of the native alert -->
+    <!-- <preference name="NativeFallbackMode" value="html" /> -->
+
+    <!-- Custom HTML for the fallback page (only applies when mode is "html").
+         The value must be XML-encoded. A retry() function is automatically injected. -->
+    <!-- <preference name="NativeFallbackHtml" value="&lt;html&gt;&lt;body style='background:#000;color:#fff;text-align:center;padding-top:100px'&gt;&lt;h1&gt;Offline&lt;/h1&gt;&lt;p&gt;No connection available.&lt;/p&gt;&lt;button onclick='retry()'&gt;Try Again&lt;/button&gt;&lt;/body&gt;&lt;/html&gt;" /> -->
+
     <allow-intent href="http://*/*" />
     <allow-intent href="https://*/*" />
 </widget>
