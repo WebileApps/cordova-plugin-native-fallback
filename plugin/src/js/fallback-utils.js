@@ -2,13 +2,11 @@
 
 /**
  * Retry script injected into custom HTML pages.
- * Defines global retry() and NativeFallbackRetry() functions
- * that navigate to "app://retry" for native interception.
+ * Defines global NativeFallbackRetry() function
+ * that navigates to "app://retry" for native interception.
  */
 var RETRY_SCRIPT = '<script>\n' +
-  'function retry() { window.location.href = "app://retry"; }\n' +
   'function NativeFallbackRetry() { window.location.href = "app://retry"; }\n' +
-  'window.retry = retry;\n' +
   'window.NativeFallbackRetry = NativeFallbackRetry;\n' +
   '</script>';
 
@@ -193,12 +191,10 @@ var DEFAULT_OFFLINE_HTML = '<!DOCTYPE html>' +
   '<div class="badge">You\'re offline</div>' +
   '<h1>Unable to load content</h1>' +
   '<p>It looks like you don\'t have an internet connection right now. Please check your Wi-Fi or mobile data and try again.</p>' +
-  '<button class="retry-btn" onclick="retry()">Retry</button>' +
+  '<button class="retry-btn" onclick="NativeFallbackRetry()">Retry</button>' +
   '</div>' +
   '<script>' +
-  'function retry() { window.location.href = "app://retry"; }' +
   'function NativeFallbackRetry() { window.location.href = "app://retry"; }' +
-  'window.retry = retry;' +
   'window.NativeFallbackRetry = NativeFallbackRetry;' +
   '</script>' +
   '</body>' +

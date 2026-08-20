@@ -20,9 +20,6 @@
     "cordova-android",
     "cordova-ios"
   ],
-  "scripts": {
-    "test": "jest"
-  },
   "author": "Your Name",
   "license": "Apache-2.0",
   "devDependencies": {

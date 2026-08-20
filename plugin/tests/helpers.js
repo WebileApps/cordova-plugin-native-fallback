@@ -10,8 +10,8 @@
 const MAX_HTML_SIZE = 524288; // 512 KB
 
 const RETRY_SCRIPT =
-  '<script>function retry(){window.location.href=\'app://retry\';}' +
-  'window.NativeFallbackRetry=function(){window.location.href=\'app://retry\';};</script>';
+  '<script>function NativeFallbackRetry(){window.location.href=\'app://retry\';}' +
+  'window.NativeFallbackRetry=NativeFallbackRetry;</script>';
 
 /**
  * Resolves the fallback mode from a NativeFallbackMode preference value.

@@ -12,19 +12,12 @@ import org.json.JSONArray;
 import org.json.JSONException;
 
 import android.app.AlertDialog;
-import android.content.DialogInterface;
+import android.net.Uri;
 import android.os.Build;
 import android.view.KeyEvent;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
-
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.io.IOException;
-
-import org.json.JSONArray;
-import org.json.JSONException;
 
 public class NativeFallback extends CordovaPlugin {
 
@@ -37,9 +30,7 @@ public class NativeFallback extends CordovaPlugin {
 
     private static final String RETRY_SCRIPT =
         "<script>\n" +
-        "function retry() { window.location.href = \"app://retry\"; }\n" +
         "function NativeFallbackRetry() { window.location.href = \"app://retry\"; }\n" +
-        "window.retry = retry;\n" +
         "window.NativeFallbackRetry = NativeFallbackRetry;\n" +
         "</script>";
 
@@ -179,12 +170,10 @@ public class NativeFallback extends CordovaPlugin {
         "<div class=\"badge\">You're offline</div>" +
         "<h1>Unable to load content</h1>" +
         "<p>It looks like you don't have an internet connection right now. Please check your Wi-Fi or mobile data and try again.</p>" +
-        "<button class=\"retry-btn\" onclick=\"retry()\">Retry</button>" +
+        "<button class=\"retry-btn\" onclick=\"NativeFallbackRetry()\">Retry</button>" +
         "</div>" +
         "<script>" +
-        "function retry() { window.location.href = \"app://retry\"; }" +
         "function NativeFallbackRetry() { window.location.href = \"app://retry\"; }" +
-        "window.retry = retry;" +
         "window.NativeFallbackRetry = NativeFallbackRetry;" +
         "</script>" +
         "</body>" +
@@ -229,10 +218,9 @@ public class NativeFallback extends CordovaPlugin {
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                        String url = request.getUrl().toString();
-                        if (url.equals("app://retry")) {
-                            String targetUrl = startUrl != null ? startUrl : "about:blank";
-                            view.loadUrl(targetUrl);
+                        Uri url = request.getUrl();
+                        if ("app".equals(url.getScheme()) && "retry".equals(url.getHost())) {
+                            navigateToStartUrl();
                             return true;
                         }
                     }
@@ -242,9 +230,8 @@ public class NativeFallback extends CordovaPlugin {
                 @Override
                 @SuppressWarnings("deprecation")
                 public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                    if (url.equals("app://retry")) {
-                        String targetUrl = startUrl != null ? startUrl : "about:blank";
-                        view.loadUrl(targetUrl);
+                    if ("app://retry".equals(url)) {
+                        navigateToStartUrl();
                         return true;
                     }
                     return super.shouldOverrideUrlLoading(view, url);
@@ -255,8 +242,7 @@ public class NativeFallback extends CordovaPlugin {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                         if (request.isForMainFrame()) {
                             view.stopLoading();
-                            String failingUrl = request.getUrl().toString();
-                            handleNavigationError(failingUrl);
+                            handleNavigationError();
                             return;
                         }
                     }
@@ -268,20 +254,10 @@ public class NativeFallback extends CordovaPlugin {
                 public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
                         view.stopLoading();
-                        handleNavigationError(failingUrl);
+                        handleNavigationError();
                         return;
                     }
                     super.onReceivedError(view, errorCode, description, failingUrl);
-                }
-
-                @Override
-                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                    Uri url = request.getUrl();
-                    if ("app".equals(url.getScheme()) && "retry".equals(url.getHost())) {
-                        navigateToStartUrl();
-                        return true;
-                    }
-                    return super.shouldOverrideUrlLoading(view, request);
                 }
             });
         }
@@ -291,7 +267,7 @@ public class NativeFallback extends CordovaPlugin {
     public boolean execute(String action, JSONArray args, CallbackContext callbackContext) throws JSONException {
         if ("triggerErrorFallback".equals(action)) {
             cordova.getActivity().runOnUiThread(() -> {
-                handleNavigationError(null);
+                handleNavigationError();
             });
             callbackContext.success();
             return true;
@@ -299,7 +275,7 @@ public class NativeFallback extends CordovaPlugin {
         return false;
     }
 
-    private void handleNavigationError(String failingUrl) {
+    private void handleNavigationError() {
         if (MODE_HTML.equals(fallbackMode)) {
             loadOfflineHtmlPage();
         } else {
@@ -386,165 +362,4 @@ public class NativeFallback extends CordovaPlugin {
         }
     }
 
-    private void showErrorPage(WebView view, int errorCode, String errorMessage, String failingUrl) {
-        // Task 2.2: If tenant HTML is stored, render it with the retry script
-        if (tenantErrorHtml != null && !tenantErrorHtml.isEmpty()) {
-            String retryScript = "<script>function retry(){window.location.href='app://retry';}window.NativeFallbackRetry=function(){window.location.href='app://retry';};</script>";
-            String renderedHtml = tenantErrorHtml + retryScript;
-            view.loadDataWithBaseURL("about:blank", renderedHtml, "text/html", "UTF-8", null);
-            return;
-        }
-        String errorHtml = "<!DOCTYPE html>"
-                + "<html lang=\"en\">"
-                + "<head>"
-                + "<meta charset=\"utf-8\">"
-                + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, user-scalable=no\">"
-                + "<title>Network Error</title>"
-                + "<style>"
-                + "* { box-sizing: border-box; margin: 0; padding: 0; }"
-                + "body {"
-                + "  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;"
-                + "  background: #12141c;"
-                + "  color: #ffffff;"
-                + "  height: 100vh;"
-                + "  display: flex;"
-                + "  flex-direction: column;"
-                + "}"
-                + ".content {"
-                + "  flex: 1;"
-                + "  display: flex;"
-                + "  flex-direction: column;"
-                + "  align-items: center;"
-                + "  justify-content: center;"
-                + "  padding: 32px;"
-                + "  text-align: center;"
-                + "}"
-                + ".icon-wrap {"
-                + "  width: 76px;"
-                + "  height: 76px;"
-                + "  border-radius: 50%;"
-                + "  background: rgba(255, 82, 82, 0.12);"
-                + "  display: flex;"
-                + "  align-items: center;"
-                + "  justify-content: center;"
-                + "  margin-bottom: 24px;"
-                + "  position: relative;"
-                + "}"
-                + ".wifi-icon {"
-                + "  position: relative;"
-                + "  width: 36px;"
-                + "  height: 36px;"
-                + "}"
-                + ".wifi-icon .arc {"
-                + "  position: absolute;"
-                + "  border: 3px solid transparent;"
-                + "  border-top-color: #ff5252;"
-                + "  border-radius: 50%;"
-                + "  left: 50%;"
-                + "  transform: translateX(-50%);"
-                + "}"
-                + ".wifi-icon .arc1 {"
-                + "  width: 34px;"
-                + "  height: 34px;"
-                + "  top: 4px;"
-                + "}"
-                + ".wifi-icon .arc2 {"
-                + "  width: 22px;"
-                + "  height: 22px;"
-                + "  top: 10px;"
-                + "}"
-                + ".wifi-icon .arc3 {"
-                + "  width: 12px;"
-                + "  height: 12px;"
-                + "  top: 16px;"
-                + "}"
-                + ".wifi-icon .dot {"
-                + "  position: absolute;"
-                + "  width: 6px;"
-                + "  height: 6px;"
-                + "  background: #ff5252;"
-                + "  border-radius: 50%;"
-                + "  bottom: 4px;"
-                + "  left: 50%;"
-                + "  transform: translateX(-50%);"
-                + "}"
-                + ".wifi-icon .slash {"
-                + "  position: absolute;"
-                + "  width: 2px;"
-                + "  height: 38px;"
-                + "  background: #ff5252;"
-                + "  top: -1px;"
-                + "  left: 50%;"
-                + "  transform: translateX(-50%) rotate(45deg);"
-                + "  border-radius: 1px;"
-                + "}"
-                + "h1 {"
-                + "  font-size: 22px;"
-                + "  font-weight: 700;"
-                + "  margin-bottom: 10px;"
-                + "}"
-                + ".label {"
-                + "  display: inline-block;"
-                + "  font-size: 12px;"
-                + "  font-weight: 600;"
-                + "  letter-spacing: 0.5px;"
-                + "  text-transform: uppercase;"
-                + "  color: #ff8a8a;"
-                + "  background: rgba(255, 82, 82, 0.12);"
-                + "  border: 1px solid rgba(255, 82, 82, 0.3);"
-                + "  padding: 4px 12px;"
-                + "  border-radius: 20px;"
-                + "  margin-bottom: 16px;"
-                + "}"
-                + "p.desc {"
-                + "  font-size: 14.5px;"
-                + "  color: #a4a8b5;"
-                + "  line-height: 1.5;"
-                + "  max-width: 320px;"
-                + "  margin-bottom: 36px;"
-                + "}"
-                + ".btn {"
-                + "  width: 100%;"
-                + "  max-width: 320px;"
-                + "  padding: 16px;"
-                + "  border: none;"
-                + "  border-radius: 30px;"
-                + "  font-size: 16px;"
-                + "  font-weight: 700;"
-                + "  color: #fff;"
-                + "  background: linear-gradient(90deg, #2b5fd9, #1aa39a);"
-                + "  cursor: pointer;"
-                + "  -webkit-tap-highlight-color: transparent;"
-                + "}"
-                + ".btn:active {"
-                + "  opacity: 0.85;"
-                + "}"
-                + "</style>"
-                + "</head>"
-                + "<body>"
-                + "<div class=\"content\">"
-                + "  <div class=\"icon-wrap\">"
-                + "    <div class=\"wifi-icon\">"
-                + "      <div class=\"arc arc1\"></div>"
-                + "      <div class=\"arc arc2\"></div>"
-                + "      <div class=\"arc arc3\"></div>"
-                + "      <div class=\"dot\"></div>"
-                + "      <div class=\"slash\"></div>"
-                + "    </div>"
-                + "  </div>"
-                + "  <span class=\"label\">You're offline</span>"
-                + "  <h1>Unable to load content</h1>"
-                + "  <p class=\"desc\">It looks like you don't have an internet connection right now. Please check your Wi-Fi or mobile data and try again.</p>"
-                + "  <button class=\"btn\" onclick=\"retry()\">Retry</button>"
-                + "</div>"
-                + "<script>"
-                + "function retry() {"
-                + "  window.location.href = 'app://retry';"
-                + "}"
-                + "</script>"
-                + "</body>"
-                + "</html>";
-
-        view.loadDataWithBaseURL("about:blank", errorHtml, "text/html", "UTF-8", null);
-    }
 }

@@ -7,9 +7,7 @@ static NSString *const MODE_HTML = @"html";
 
 static NSString *const RETRY_SCRIPT =
     @"<script>\n"
-    @"function retry() { window.location.href = \"app://retry\"; }\n"
     @"function NativeFallbackRetry() { window.location.href = \"app://retry\"; }\n"
-    @"window.retry = retry;\n"
     @"window.NativeFallbackRetry = NativeFallbackRetry;\n"
     @"</script>";
 
@@ -149,12 +147,10 @@ static NSString *const DEFAULT_OFFLINE_HTML =
     @"<div class=\"badge\">You're offline</div>"
     @"<h1>Unable to load content</h1>"
     @"<p>It looks like you don't have an internet connection right now. Please check your Wi-Fi or mobile data and try again.</p>"
-    @"<button class=\"retry-btn\" onclick=\"retry()\">Retry</button>"
+    @"<button class=\"retry-btn\" onclick=\"NativeFallbackRetry()\">Retry</button>"
     @"</div>"
     @"<script>"
-    @"function retry() { window.location.href = \"app://retry\"; }"
     @"function NativeFallbackRetry() { window.location.href = \"app://retry\"; }"
-    @"window.retry = retry;"
     @"window.NativeFallbackRetry = NativeFallbackRetry;"
     @"</script>"
     @"</body>"
@@ -217,7 +213,10 @@ static NSString *const DEFAULT_OFFLINE_HTML =
 #pragma mark - WKNavigationDelegate
 
 - (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
-    [self handleNavigationError];
+    // Only handle network-related errors (NSURLErrorDomain), not cancelled navigations
+    if ([error.domain isEqualToString:NSURLErrorDomain] && error.code != NSURLErrorCancelled) {
+        [self handleNavigationError];
+    }
 
     if ([self.originalNavigationDelegate respondsToSelector:@selector(webView:didFailProvisionalNavigation:withError:)]) {
         [self.originalNavigationDelegate webView:webView didFailProvisionalNavigation:navigation withError:error];
@@ -231,6 +230,13 @@ static NSString *const DEFAULT_OFFLINE_HTML =
         decisionHandler(WKNavigationActionPolicyCancel);
         return;
     }
+
+    // Forward to Cordova's original delegate if it handles this method
+    if ([self.originalNavigationDelegate respondsToSelector:@selector(webView:decidePolicyForNavigationAction:decisionHandler:)]) {
+        [self.originalNavigationDelegate webView:webView decidePolicyForNavigationAction:navigationAction decisionHandler:decisionHandler];
+        return;
+    }
+
     decisionHandler(WKNavigationActionPolicyAllow);
 }
 
@@ -333,6 +339,39 @@ static NSString *const DEFAULT_OFFLINE_HTML =
 }
 
 #pragma mark - Forwarding to Original Delegate
+
+// Forward all WKNavigationDelegate methods we don't explicitly handle to Cordova's delegate.
+// This ensures Cordova's internal navigation handling (e.g. page load tracking) isn't broken.
+
+- (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
+    if ([self.originalNavigationDelegate respondsToSelector:@selector(webView:didStartProvisionalNavigation:)]) {
+        [self.originalNavigationDelegate webView:webView didStartProvisionalNavigation:navigation];
+    }
+}
+
+- (void)webView:(WKWebView *)webView didCommitNavigation:(WKNavigation *)navigation {
+    if ([self.originalNavigationDelegate respondsToSelector:@selector(webView:didCommitNavigation:)]) {
+        [self.originalNavigationDelegate webView:webView didCommitNavigation:navigation];
+    }
+}
+
+- (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
+    if ([self.originalNavigationDelegate respondsToSelector:@selector(webView:didFinishNavigation:)]) {
+        [self.originalNavigationDelegate webView:webView didFinishNavigation:navigation];
+    }
+}
+
+- (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    if ([self.originalNavigationDelegate respondsToSelector:@selector(webView:didFailNavigation:withError:)]) {
+        [self.originalNavigationDelegate webView:webView didFailNavigation:navigation withError:error];
+    }
+}
+
+- (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
+    if ([self.originalNavigationDelegate respondsToSelector:@selector(webViewWebContentProcessDidTerminate:)]) {
+        [self.originalNavigationDelegate webViewWebContentProcessDidTerminate:webView];
+    }
+}
 
 - (id)forwardingTargetForSelector:(SEL)aSelector {
     if ([self.originalNavigationDelegate respondsToSelector:aSelector]) {
