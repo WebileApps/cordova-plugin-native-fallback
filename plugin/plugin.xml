@@ -1,5 +1,7 @@
 <plugin id="cordova-plugin-native-fallback" version="1.0.0" xmlns="http://apache.org/cordova/ns/plugins/1.0">
   <name>NativeFallback</name>
+  <preference name="NativeFallbackMode" default="alert" />
+  <preference name="NativeFallbackHtml" default="" />
   <js-module src="www/native-fallback.js" name="NativeFallback">
     <clobbers target="cordova.plugins.nativeFallback" />
   </js-module>
